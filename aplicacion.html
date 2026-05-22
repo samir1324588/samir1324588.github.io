@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reflejo Real - Clinical Engine v4.0</title>
+    <style>
+        :root {
+            --primary: #00A896;
+            --primary-dark: #028074;
+            --secondary: #A8E6CF;
+            --danger: #E63946;
+            --warning: #FFB703;
+            --dark: #1D3557;
+            --light: #F8F9FA;
+            --border: #E5E7EB;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+        body { background: #ECEFF1; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 15px; }
+        
+        .device-wrapper { width: 390px; height: 820px; background: #000; border-radius: 45px; padding: 12px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.4); position: relative; }
+        .app-container { background: var(--light); width: 100%; height: 100%; border-radius: 35px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+        
+        .sys-status { height: 38px; background: var(--primary); color: white; display: flex; justify-content: space-between; align-items: center; padding: 15px 25px 0 25px; font-size: 12px; font-weight: 600; z-index: 10; }
+        .app-header { background: var(--primary); color: white; padding: 12px 20px; font-weight: 700; font-size: 17px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.06); }
+        
+        .main-viewport { flex: 1; padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+        .view-panel { display: none; flex-direction: column; gap: 15px; }
+        .view-panel.active { display: flex; }
+
+        .card { background: white; border-radius: 16px; padding: 16px; border: 1px solid var(--border); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 8px; }
+        
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; width: max-content; }
+        .badge-danger { background: #FEE2E2; color: var(--danger); }
+        .badge-success { background: #D1FAE5; color: var(--primary-dark); }
+        .badge-info { background: #E0F2FE; color: #0284C7; }
+
+        label { font-size: 12px; font-weight: 600; color: var(--dark); margin-bottom: -4px; margin-top: 5px; }
+        input, select { width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #FFF; outline: none; transition: 0.2s; }
+        input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,168,150,0.15); }
+        
+        .btn { background: var(--primary); color: white; border: none; padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; text-align: center; font-size: 13.5px; transition: 0.2s; margin-top: 5px; }
+        .btn:hover { background: var(--primary-dark); }
+        .btn-danger { background: var(--danger); }
+        .btn-danger:hover { background: #C81D2A; }
+
+        .quiz-box { display: flex; flex-direction: column; gap: 14px; }
+        .category-tag { font-size: 11px; font-weight: 700; color: var(--primary); background: rgba(0, 168, 150, 0.1); padding: 4px 8px; border-radius: 6px; width: max-content; }
+        .option-group { display: flex; gap: 10px; margin-top: 5px; }
+        .option-btn { flex: 1; padding: 12px; border: 1px solid var(--border); background: white; border-radius: 10px; cursor: pointer; font-weight: 600; text-align: center; }
+        .option-btn:hover { background: var(--light); }
+
+        .bottom-nav { height: 68px; background: white; border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; padding-bottom: 8px; transition: 0.3s; }
+        .nav-link { border: none; background: none; color: #9CA3AF; font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; flex: 1; }
+        .nav-link.active { color: var(--primary); }
+        .nav-icon { font-size: 22px; }
+        
+        .hidden-nav { display: none !important; }
+
+        /* Efecto de transición para la frase motivacional */
+        .quote-text {
+            font-size: 13px;
+            font-style: italic;
+            color: #4B5563;
+            line-height: 1.5;
+            transition: opacity 0.8s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+<div class="device-wrapper">
+    <div class="app-container">
+        
+        <div class="sys-status">
+            <span>Reflejo Real (Nodo UA)</span>
+            <span id="live-clock">00:00</span>
+        </div>
+
+        <div class="app-header" id="view-title">Bienvenida</div>
+
+        <div class="main-viewport">
+            
+            <div id="panel-welcome" class="view-panel active">
+                <div style="text-align: center; margin-top: 20px;">
+                    <div style="font-size: 50px; margin-bottom: 10px;">🏥</div>
+                    <h2 style="color: var(--dark);">Reflejo Real</h2>
+                    <p style="font-size: 13px; color: #6B7280; margin-top: 5px;">Sistema Epidemiológico de Salud Mental</p>
+                </div>
+                
+                <div class="card" style="margin-top: 15px; border-top: 4px solid var(--primary);">
+                    <h4 style="color: var(--dark); text-align: center;">Registro de Paciente</h4>
+                    <p style="font-size: 12px; color: #6B7280; text-align: center; margin-bottom: 10px;">Tus datos son confidenciales (Ley 1581).</p>
+                    
+                    <label>Nombre o Alias</label>
+                    <input type="text" id="reg-nombre" placeholder="Ej: Estudiante 01">
+                    
+                    <label>Edad Biológica</label>
+                    <input type="number" id="reg-edad" min="10" max="25" placeholder="Ej: 15">
+                    
+                    <label>Sexo Asignado</label>
+                    <select id="reg-sexo">
+                        <option value="">Selecciona una opción...</option>
+                        <option value="Femenino">Femenino</option>
+                        <option value="Masculino">Masculino</option>
+                        <option value="Otro">Otro / Prefiero no decir</option>
+                    </select>
+                    
+                    <button class="btn" style="margin-top: 15px;" onclick="registerUser()">Generar Historia Clínica</button>
+                </div>
+            </div>
+
+            <div id="panel-dashboard" class="view-panel">
+                <div class="card" style="background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white;">
+                    <h3 id="user-greeting">¡Hola, Paciente!</h3>
+                    <p id="user-demographics" style="font-size: 12px; opacity: 0.9;">Edad: -- | Sexo: --</p>
+                </div>
+
+                <div class="card" style="background: #F0FDF4; border-left: 5px solid var(--secondary);">
+                    <h4 style="color: var(--primary-dark); font-size: 13px; margin-bottom: 4px;">🌱 Pensamiento del Día</h4>
+                    <p id="motivational-quote" class="quote-text">"Cargando inspiración..."</p>
+                </div>
+
+                <div class="card" id="status-card">
+                    <span class="badge badge-info" id="status-badge">Estado Pendiente</span>
+                    <h3 style="margin-top:5px; color:var(--dark);">Monitoreo Preventivo</h3>
+                    <p id="status-desc" style="font-size:13px; color:#4B5563;">Presiona "Iniciar Test" para extraer 5 reactivos únicos de la base de datos.</p>
+                    <button class="btn" style="margin-top: 10px;" onclick="setActiveTab('screening', 'Tamizaje Dinámico', document.querySelectorAll('.nav-link')[1])">Iniciar Test Clínico</button>
+                </div>
+            </div>
+
+            <div id="panel-screening" class="view-panel">
+                <div class="card" id="quiz-card">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span class="progress-bar" style="font-size:12px; color:#6B7280; font-weight:700;" id="quiz-progress">Pregunta 1/5</span>
+                        <span class="category-tag" id="quiz-category">Dimensión</span>
+                    </div>
+                    <div class="quiz-box">
+                        <p id="question-display-text" style="font-size:14.5px; font-weight:600; margin: 15px 0; min-height: 60px; color: var(--dark); line-height: 1.4;">Cargando motor de reactivos...</p>
+                        <div class="option-group">
+                            <button class="option-btn" onclick="processUserResponse(true)">Sí</button>
+                            <button class="option-btn" onclick="processUserResponse(false)">No</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="result-box" class="card" style="display:none;">
+                    <h4>Diagnóstico Algorítmico</h4>
+                    <p id="result-desc" style="font-size:13px; color:#4B5563; line-height: 1.5;"></p>
+                    <button class="btn" style="margin-top:10px;" onclick="generateDynamicQuiz()">Realizar Nueva Evaluación</button>
+                </div>
+            </div>
+
+            <div id="panel-support" class="view-panel">
+                <div class="card risk-high">
+                    <span class="badge badge-danger">Línea de Enlace Directo</span>
+                    <h3 style="color:var(--dark); margin-top:5px;">Red de Intervención</h3>
+                    <p style="font-size:13px; color:#4B5563;">Canal prioritario que enlaza tus evaluaciones con el Departamento de Psicología de la institución.</p>
+                    <button class="btn" style="background:var(--danger);" onclick="alert('Conectando de forma segura con el servicio de Orientación Escolar...')">📞 Contactar Profesional</button>
+                </div>
+                <div class="card">
+                    <h4>Gestión de Paciente</h4>
+                    <p style="font-size: 12px; color: #6B7280;">Elimina los datos locales para registrar a un nuevo estudiante.</p>
+                    <button class="btn btn-danger" onclick="logoutUser()">Cerrar Sesión / Borrar Datos</button>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="bottom-nav hidden-nav" id="bottom-navigation">
+            <button class="nav-link active" onclick="setActiveTab('dashboard', 'Dashboard Principal', this)">
+                <span class="nav-icon">🏠</span><span>Inicio</span>
+            </button>
+            <button class="nav-link" onclick="setActiveTab('screening', 'Tamizaje Dinámico', this)">
+                <span class="nav-icon">🩺</span><span>Tamizaje</span>
+            </button>
+            <button class="nav-link" onclick="setActiveTab('support', 'Soporte Vital', this)">
+                <span class="nav-icon">🛡️</span><span>Apoyo</span>
+            </button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // LISTA DE FRASES MOTIVACIONALES (Psicoeducación y Logoterapia)
+    const motivationalQuotes = [
+        "Tu valor es intrínseco y trasciende cualquier medida biológica. Eres suficiente tal y como eres.",
+        "La salud mental es un viaje, no un destino. Cada pequeño paso cuenta hacia tu bienestar.",
+        "Tu cuerpo es el vehículo de tus sueños, no un adorno para la aprobación de los demás.",
+        "La verdadera belleza reside en la autenticidad y en la bondad que ofreces al mundo.",
+        "Eres mucho más que un número en una báscula o una talla en una etiqueta.",
+        "El autocuidado también significa perdonarte a ti mismo y darte tiempo para sanar.",
+        "Compararte con los demás es robarte tu propia alegría. Celebra tu singularidad.",
+        "Alimentar tu cuerpo es alimentar tu energía, tus metas y tu futuro en Puerto Colombia.",
+        "Ningún algoritmo de red social define tu valor ni tu propósito de vida.",
+        "Está bien pedir ayuda. La vulnerabilidad es un signo de valentía y fortaleza emocional."
+    ];
+
+    // Función para cambiar la frase con animación
+    function changeMotivationalQuote() {
+        const quoteElement = document.getElementById('motivational-quote');
+        // Desvanece el texto
+        quoteElement.style.opacity = 0;
+        
+        // Espera a que termine de desaparecer, cambia el texto y lo vuelve a mostrar
+        setTimeout(() => {
+            const randomIndex = Math.floor(Math.random() * motivationalQuotes.length);
+            quoteElement.innerText = `"${motivationalQuotes[randomIndex]}"`;
+            quoteElement.style.opacity = 1;
+        }, 800); // 800ms concuerda con la transición CSS
+    }
+
+    // Iniciar el ciclo de frases (cambia cada 8 segundos)
+    setInterval(changeMotivationalQuote, 8000);
+
+    // BASE DE DATOS DE 50 PREGUNTAS CLÍNICAS
+    const database50Questions = [
+        { text: "¿Evitas comer alimentos ricos en carbohidratos o grasas por temor a perder tu forma corporal?", category: "Restricción" },
+        { text: "¿Has pasado un día entero consumiendo únicamente líquidos con el fin de controlar tu peso?", category: "Restricción" },
+        { text: "¿Disminuyes drásticamente tus porciones cuando te sientes estresado/a con el colegio?", category: "Restricción" },
+        { text: "¿Te saltas habitualmente el desayuno o la cena bajo excusas de falta de apetito?", category: "Restricción" },
+        { text: "¿Llevas un registro mental estricto de las calorías que consumes para evitar excederte?", category: "Restricción" },
+        { text: "¿Prefieres dejar comida en el plato a pesar de continuar con sensación de hambre?", category: "Restricción" },
+        { text: "¿Excluyes grupos enteros de alimentos de manera radical y sin justificación médica?", category: "Restricción" },
+        { text: "¿Masticas la comida muy despacio o la cortas en trozos excesivamente pequeños?", category: "Restricción" },
+        { text: "¿Consideras que el ayuno es un mecanismo válido para limpiar tu organismo?", category: "Restricción" },
+        { text: "¿Te impones metas rigurosas sobre la cantidad máxima de alimento permitida al día?", category: "Restricción" },
+        { text: "¿Te has provocado el vómito de forma intencional por sentir culpa tras comer?", category: "Compensación" },
+        { text: "¿Sientes la necesidad de realizar ejercicio intenso para compensar una comida?", category: "Compensación" },
+        { text: "¿Has considerado el uso de laxantes o diuréticos para evitar ganar peso?", category: "Compensación" },
+        { text: "¿Pasas horas haciendo ejercicio extenuante aun estando físicamente agotado/a?", category: "Compensación" },
+        { text: "¿Te pesas múltiples veces en una misma semana de manera obsesiva?", category: "Compensación" },
+        { text: "¿Intentas compensar un almuerzo consumiendo solo agua durante el resto del día?", category: "Compensación" },
+        { text: "¿Te encierras en el baño inmediatamente después de comer de forma recurrente?", category: "Compensación" },
+        { text: "¿Has consumido pastillas con la promesa de acelerar tu metabolismo?", category: "Compensación" },
+        { text: "¿Utilizas ropa excesivamente holgada o abrigada para sudar y perder líquido?", category: "Compensación" },
+        { text: "¿Sientes que debes 'castigarte' físicamente si comes algo fuera de tu plan?", category: "Compensación" },
+        { text: "¿Te percibes con exceso de peso frente al espejo a pesar de que otros dicen lo contrario?", category: "Autopercepción" },
+        { text: "¿Evitas usar prendas ajustadas por temor a cómo se observa tu cuerpo?", category: "Autopercepción" },
+        { text: "¿Sientes que la forma de tu abdomen o tus piernas arruina tu aspecto general?", category: "Autopercepción" },
+        { text: "¿Te comparas de forma destructiva con la complexión física de tus compañeros?", category: "Autopercepción" },
+        { text: "¿Experimentas malestar al observar fotografías tuyas donde se perciba tu silueta?", category: "Autopercepción" },
+        { text: "¿Sientes que tu estado de ánimo depende directamente de cómo te ves físicamente ese día?", category: "Autopercepción" },
+        { text: "¿Te examinas partes del cuerpo constantemente para verificar si han cambiado de tamaño?", category: "Autopercepción" },
+        { text: "¿Evitas ir a playas o piscinas para no exponer tu cuerpo ante los demás?", category: "Autopercepción" },
+        { text: "¿Consideras que tu silueta actual es el principal obstáculo para ser feliz?", category: "Autopercepción" },
+        { text: "¿Sientes un rechazo profundo hacia alguna zona específica de tu anatomía?", category: "Autopercepción" },
+        { text: "¿Sientes que tus amigos te juzgarían si aumentas de peso o cambias de contextura?", category: "Psicosocial" },
+        { text: "¿Has recibido comentarios o burlas sutiles en la escuela relacionados con tu físico?", category: "Psicosocial" },
+        { text: "¿Consideras que las personas con cuerpos delgados reciben mayor respeto social?", category: "Psicosocial" },
+        { text: "¿Te genera ansiedad que tu familia comente sobre tus cambios de peso?", category: "Psicosocial" },
+        { text: "¿Sientes que para encajar en grupos de tu escuela es obligatorio ser delgado/a?", category: "Psicosocial" },
+        { text: "¿Te incomoda comer acompañado/a por temor a que analicen tu plato?", category: "Psicosocial" },
+        { text: "¿Experimentas aislamiento social debido a la insatisfacción con tu aspecto físico?", category: "Psicosocial" },
+        { text: "¿Las expectativas de tus padres sobre tu apariencia te generan presión excesiva?", category: "Psicosocial" },
+        { text: "¿Te deprimes cuando personas cercanas critican los cuerpos de otros?", category: "Psicosocial" },
+        { text: "¿Has dejado de asistir a eventos escolares por no sentirte cómodo/a con tu apariencia?", category: "Psicosocial" },
+        { text: "¿El pensamiento sobre la comida o el peso ocupa más de la mitad de tu día?", category: "Cognitivo" },
+        { text: "¿Sientes un miedo paralizante ante la sola idea de aumentar un par de kilogramos?", category: "Cognitivo" },
+        { text: "¿Experimentas una profunda culpa o autoreproche emocional tras haber comido?", category: "Cognitivo" },
+        { text: "¿Te cuesta concentrarte en clases debido a pensamientos sobre tu aspecto?", category: "Cognitivo" },
+        { text: "¿Asocias directamente el éxito personal con mantener un peso bajo?", category: "Cognitivo" },
+        { text: "Cuando tienes un problema emocional, ¿tratas de controlarlo restringiendo tu alimentación?", category: "Cognitivo" },
+        { text: "¿Sientes pánico si no puedes comprobar tu peso de forma regular?", category: "Cognitivo" },
+        { text: "¿Consideras que perder el control sobre lo que comes equivale a fracasar como persona?", category: "Cognitivo" },
+        { text: "¿Experimentas pensamientos intrusivos sobre dietas incluso antes de dormir?", category: "Cognitivo" },
+        { text: "¿Sientes que el control de tu cuerpo es lo único que realmente puedes dominar en tu vida?", category: "Cognitivo" }
+    ];
+
+    let currentSessionQuestions = []; 
+    let currentStepIndex = 0;
+    let totalRiskPoints = 0;
+    let currentUser = null;
+
+    setInterval(() => {
+        const t = new Date();
+        document.getElementById('live-clock').innerText = t.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+    }, 1000);
+
+    window.onload = function() {
+        changeMotivationalQuote(); // Cargar la primera frase al iniciar
+        checkUserSession();
+    };
+
+    function checkUserSession() {
+        try {
+            const storedUser = localStorage.getItem('reflejo_user');
+            if (storedUser) {
+                currentUser = JSON.parse(storedUser);
+                setupDashboardEnvironment();
+            } else {
+                mostrarPantalla('panel-welcome', 'Bienvenida');
+                document.getElementById('bottom-navigation').classList.add('hidden-nav');
+            }
+        } catch (e) {
+            console.warn("Acceso a localStorage bloqueado, modo seguro activado.");
+            mostrarPantalla('panel-welcome', 'Bienvenida');
+            document.getElementById('bottom-navigation').classList.add('hidden-nav');
+        }
+    }
+
+    function registerUser() {
+        const nombre = document.getElementById('reg-nombre').value.trim();
+        const edad = document.getElementById('reg-edad').value.trim();
+        const sexo = document.getElementById('reg-sexo').value;
+
+        if(!nombre || !edad || !sexo) {
+            alert('⚠️ Error Clínico: Por favor completa el Nombre, Edad y Sexo.');
+            return;
+        }
+
+        currentUser = { nombre, edad, sexo, lastScore: null };
+        
+        try {
+            localStorage.setItem('reflejo_user', JSON.stringify(currentUser));
+        } catch (e) {}
+        
+        setupDashboardEnvironment();
+    }
+
+    function setupDashboardEnvironment() {
+        document.getElementById('user-greeting').innerText = `¡Hola, ${currentUser.nombre}!`;
+        document.getElementById('user-demographics').innerText = `Edad: ${currentUser.edad} años | Sexo: ${currentUser.sexo}`;
+        
+        document.getElementById('bottom-navigation').classList.remove('hidden-nav');
+        
+        mostrarPantalla('panel-dashboard', 'Dashboard Principal');
+        
+        document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+        document.querySelectorAll('.nav-link')[0].classList.add('active');
+        
+        updateStatusCard();
+    }
+
+    function logoutUser() {
+        if(confirm('¿Seguro que deseas borrar el registro de este paciente?')) {
+            try { localStorage.removeItem('reflejo_user'); } catch(e) {}
+            currentUser = null;
+            document.getElementById('reg-nombre').value = '';
+            document.getElementById('reg-edad').value = '';
+            document.getElementById('reg-sexo').value = '';
+            checkUserSession();
+        }
+    }
+
+    function mostrarPantalla(panelId, title) {
+        document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+        document.getElementById(panelId).classList.add('active');
+        document.getElementById('view-title').innerText = title;
+    }
+
+    function setActiveTab(panelName, title, element) {
+        mostrarPantalla('panel-' + panelName, title);
+        
+        document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+        if(element) element.classList.add('active');
+
+        if(panelName === 'screening') generateDynamicQuiz();
+        if(panelName === 'dashboard') updateStatusCard();
+    }
+
+    function generateDynamicQuiz() {
+        currentStepIndex = 0;
+        totalRiskPoints = 0;
+        document.getElementById('result-box').style.display = 'none';
+        document.getElementById('quiz-card').style.display = 'flex';
+
+        let bkpBank = [...database50Questions];
+        
+        for (let i = bkpBank.length - 1; i > 0; i--) {
+            const rIdx = Math.floor(Math.random() * (i + 1));
+            [bkpBank[i], bkpBank[rIdx]] = [bkpBank[rIdx], bkpBank[i]];
+        }
+
+        currentSessionQuestions = bkpBank.slice(0, 5);
+        presentQuestion();
+    }
+
+    function presentQuestion() {
+        if(currentStepIndex < currentSessionQuestions.length) {
+            const q = currentSessionQuestions[currentStepIndex];
+            document.getElementById('quiz-progress').innerText = `Reactivo ${currentStepIndex + 1} de ${currentSessionQuestions.length}`;
+            document.getElementById('quiz-category').innerText = `Área: ${q.category}`;
+            document.getElementById('question-display-text').innerText = q.text;
+        } else {
+            evaluateFinalScore();
+        }
+    }
+
+    function processUserResponse(isPositive) {
+        if(isPositive) totalRiskPoints++;
+        currentStepIndex++;
+        presentQuestion();
+    }
+
+    function evaluateFinalScore() {
+        document.getElementById('quiz-card').style.display = 'none';
+        const resBox = document.getElementById('result-box');
+        const resDesc = document.getElementById('result-desc');
+        resBox.style.display = 'block';
+
+        currentUser.lastScore = totalRiskPoints;
+        try { localStorage.setItem('reflejo_user', JSON.stringify(currentUser)); } catch(e){}
+
+        if(totalRiskPoints >= 2) {
+            resBox.style.borderLeft = "5px solid var(--danger)";
+            resDesc.innerHTML = `⚠️ <b>Riesgo Epidemiológico (${totalRiskPoints}/5 afirmativas).</b> Según las variables demográficas de tu perfil clínico (${currentUser.edad} años, ${currentUser.sexo}), el algoritmo detecta un malestar agudo. Se recomienda escalar a la red de apoyo.`;
+        } else {
+            resBox.style.borderLeft = "5px solid var(--primary)";
+            resDesc.innerHTML = `✅ <b>Evaluación Estable (${totalRiskPoints}/5 afirmativas).</b> Las 5 variables aleatorias extraídas en esta sesión no arrojaron alertas clínicas inminentes.`;
+        }
+    }
+
+    function updateStatusCard() {
+        const badge = document.getElementById('status-badge');
+        const desc = document.getElementById('status-desc');
+        const card = document.getElementById('status-card');
+
+        if(currentUser.lastScore === null || currentUser.lastScore === undefined) {
+            badge.className = "badge badge-info";
+            badge.innerText = "Estado Pendiente";
+            card.style.borderLeft = "1px solid var(--border)";
+            desc.innerText = "Presiona 'Iniciar Test Clínico' para extraer 5 reactivos únicos de la base de datos.";
+        } else if (parseInt(currentUser.lastScore) >= 2) {
+            badge.className = "badge badge-danger";
+            badge.innerText = `Alerta Detectada (Score: ${currentUser.lastScore}/5)`;
+            desc.innerText = "La última submuestra probabilística analizada para tu perfil requiere supervisión de salud mental.";
+            card.style.borderLeft = "5px solid var(--danger)";
+        } else {
+            badge.className = "badge badge-success";
+            badge.innerText = `Estable (Score: ${currentUser.lastScore}/5)`;
+            desc.innerText = "Parámetros conductuales estables en la última sesión.";
+            card.style.borderLeft = "5px solid var(--primary)";
+        }
+    }
+</script>
+</body>
+</html>
